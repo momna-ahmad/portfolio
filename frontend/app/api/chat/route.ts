@@ -54,7 +54,7 @@ async function initVectorStore(): Promise<VectorDoc[]> {
 
 export async function POST(req: NextRequest) {
   try {
-    const { query } = await req.json();
+    const { query, history } = await req.json();
 
     if (!query || typeof query !== "string") {
       return NextResponse.json(
@@ -62,6 +62,30 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     }
+
+    if (history !== undefined && !Array.isArray(history)) {
+      return NextResponse.json(
+        { error: "History must be an array." },
+        { status: 400 },
+      );
+    }
+
+    const validHistory = (Array.isArray(history) ? history : [])
+      .filter(
+        (message: unknown) =>
+          typeof message === "object" &&
+          message !== null &&
+          "role" in message &&
+          "content" in message &&
+          (message.role === "user" || message.role === "assistant") &&
+          typeof message.content === "string" &&
+          message.content.trim().length > 0,
+      )
+      .slice(-12)
+      .map((message: { role: "user" | "assistant"; content: string }) => ({
+        role: message.role,
+        content: message.content.slice(0, 2000),
+      }));
 
     const store = await initVectorStore();
     // 2. Embed the user's search query
@@ -79,7 +103,19 @@ export async function POST(req: NextRequest) {
     // 4. Construct context
     const contextText = rankedDocs.map((d) => d.text).join("\n\n---\n\n");
 
-    const prompt = `You are an AI portfolio assistant. Answer the question based ONLY on the context below. If the answer is not in the context, say you do not know.
+    const historyText = validHistory.length
+      ? validHistory
+          .map(
+            (message) =>
+              `${message.role === "user" ? "User" : "Assistant"}: ${message.content}`,
+          )
+          .join("\n")
+      : "No previous conversation.";
+
+    const prompt = `You are an AI portfolio assistant. Answer the question based on the conversation history and context below. If the answer is not in the context or conversation history, say you do not know.
+
+Conversation history:
+${historyText}
 
 Context:
 ${contextText}

@@ -28,6 +28,12 @@ export default function Chatbot({isOpen , setIsOpen} : {isOpen: boolean, setIsOp
     if (!input.trim() || isLoading) return;
 
     const userMessage = input.trim();
+    const conversationHistory = messages
+      .slice(-12)
+      .map((message) => ({
+        role: message.type === "user" ? "user" as const : "assistant" as const,
+        content: message.text,
+      }));
     setInput('');
 
     setMessages((prev) => [...prev, { type: 'user', text: userMessage }]);
@@ -37,7 +43,10 @@ export default function Chatbot({isOpen , setIsOpen} : {isOpen: boolean, setIsOp
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: userMessage }),
+        body: JSON.stringify({
+          query: userMessage,
+          history: conversationHistory,
+        }),
       });
 
       if (!response.ok) throw new Error('Failed to get response');
