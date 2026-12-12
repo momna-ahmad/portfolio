@@ -1,15 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
+import { NextRequest, NextResponse } from "next/server";
+import fs from "fs";
+import path from "path";
 
-import { OpenAIEmbeddings, ChatOpenAI } from '@langchain/openai';
-
+import { OpenAIEmbeddings, ChatOpenAI } from "@langchain/openai";
 
 const embeddings = new OpenAIEmbeddings({
-  modelName: 'sentence-transformers/all-MiniLM-L6-v2',
+  modelName: "sentence-transformers/all-MiniLM-L6-v2",
   openAIApiKey: process.env.OPENROUTER_API_KEY,
   configuration: {
-    baseURL: 'https://openrouter.ai/api/v1',
+    baseURL: "https://openrouter.ai/api/v1",
   },
 });
 
@@ -33,8 +32,8 @@ async function initVectorStore(): Promise<VectorDoc[]> {
   if (cachedDocs) return cachedDocs;
 
   // Read the text file
-  const filePath = path.join(process.cwd(), 'public', 'resume.txt');
-  const rawText = fs.readFileSync(filePath, 'utf-8');
+  const filePath = path.join(process.cwd(), "public", "resume.txt");
+  const rawText = fs.readFileSync(filePath, "utf-8");
 
   // Split text by paragraph breaks
   const rawChunks = rawText
@@ -57,10 +56,10 @@ export async function POST(req: NextRequest) {
   try {
     const { query } = await req.json();
 
-    if (!query || typeof query !== 'string') {
+    if (!query || typeof query !== "string") {
       return NextResponse.json(
-        { error: 'A valid query string is required.' },
-        { status: 400 }
+        { error: "A valid query string is required." },
+        { status: 400 },
       );
     }
 
@@ -78,7 +77,7 @@ export async function POST(req: NextRequest) {
       .slice(0, 3);
 
     // 4. Construct context
-    const contextText = rankedDocs.map((d) => d.text).join('\n\n---\n\n');
+    const contextText = rankedDocs.map((d) => d.text).join("\n\n---\n\n");
 
     const prompt = `You are an AI portfolio assistant. Answer the question based ONLY on the context below. If the answer is not in the context, say you do not know.
 
@@ -89,18 +88,19 @@ Question: ${query}
 
 Answer:`;
 
-      const apiKey = process.env.OPENROUTER_API_KEY || process.env.OPENAI_API_KEY;
+    const apiKey = process.env.OPENROUTER_API_KEY || process.env.OPENAI_API_KEY;
 
-      const llm = new ChatOpenAI({
-      modelName: 'inclusionai/ling-3.0-flash-fin:free',
+    const llm = new ChatOpenAI({
+      modelName: "meta/muse-ember-1.1:free",
       temperature: 0.2,
       apiKey: apiKey,
       configuration: {
-        baseURL: 'https://openrouter.ai/api/v1',
+        baseURL: "https://openrouter.ai/api/v1",
         apiKey: apiKey,
         defaultHeaders: {
-          'HTTP-Referer': 'http://localhost:3000',
-          'X-Title': 'Portfolio Assistant',
+          "HTTP-Referer":
+            "https://portfolio-seven-flame-a2s3sp53hi.vercel.app/",
+          "X-Title": "Portfolio Assistant",
         },
       },
     });
@@ -109,10 +109,10 @@ Answer:`;
 
     return NextResponse.json({ response: response.content });
   } catch (error: any) {
-    console.error('RAG Chatbot Error:', error);
+    console.error("RAG Chatbot Error:", error);
     return NextResponse.json(
-      { error: error.message || 'Internal Server Error' },
-      { status: 500 }
+      { error: error.message || "Internal Server Error" },
+      { status: 500 },
     );
   }
 }
